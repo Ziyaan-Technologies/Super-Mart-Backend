@@ -21,6 +21,7 @@ export enum BusinessType {
     CONVENIENCE_STORE = 'Convenience Store',
     PHARMACY = 'Pharmacy',
     ELECTRIC = 'Electric Store',
+    BAKERY = 'Bakery',
 }
 
 @Entity('vendors')

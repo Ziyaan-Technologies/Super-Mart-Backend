@@ -63,6 +63,9 @@ export class Client {
 	@Column({ nullable: true })
 	electric_counter_id: number;
 
+	@Column({ nullable: true })
+	bakery_counter_id: number;
+
 	// The only POS counter this cashier can sell from.
 	@Column({ nullable: true })
 	pos_counter_id: number;

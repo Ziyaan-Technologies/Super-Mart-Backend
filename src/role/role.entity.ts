@@ -6,6 +6,7 @@ export enum RoleType {
   ADMIN = 'Admin',
   VENDOR = 'Vendor',
   ELECTRIC = 'Electric',
+  BAKERY = 'Bakery',
 }
 
 @Entity('roles')

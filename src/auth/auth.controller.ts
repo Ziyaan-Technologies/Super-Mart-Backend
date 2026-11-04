@@ -53,9 +53,9 @@ export class AuthController {
         if (!vendor || !vendor.is_active) {
             throw new BadRequestException('Your business account is not active. Please contact support.');
         }
-        const electricAccount = vendor.business_type === BusinessType.ELECTRIC;
-        if (electricAccount !== (body.panel === 'electric')) {
-            throw new BadRequestException(electricAccount ? 'This account is for the Electric Store panel' : 'This account is for the Super Mart panel');
+        const accountPanel = vendor.business_type === BusinessType.ELECTRIC ? 'electric' : vendor.business_type === BusinessType.BAKERY ? 'bakery' : 'supermart';
+        if (accountPanel !== (body.panel === 'electric' || body.panel === 'bakery' ? body.panel : 'supermart')) {
+            throw new BadRequestException(accountPanel === 'electric' ? 'This account is for the Electric Store panel' : accountPanel === 'bakery' ? 'This account is for the Bakery panel' : 'This account is for the Super Mart panel');
         }
         const token = await this.authService.signToken(client.id, ActorType.CLIENT, client.token_version);
         return {

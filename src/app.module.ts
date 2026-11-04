@@ -42,6 +42,13 @@ import { ElectricSaleModule } from './electric-sale/electric-sale.module';
 import { ElectricQuotationModule } from './electric-quotation/electric-quotation.module';
 import { ElectricUserModule } from './electric-user/electric-user.module';
 import { ElectricShopModule } from './electric-shop/electric-shop.module';
+import { BakeryAccessModule } from './bakery-access/bakery-access.module';
+import { BakeryCategoryModule } from './bakery-category/bakery-category.module';
+import { BakeryProductModule } from './bakery-product/bakery-product.module';
+import { BakeryCounterModule } from './bakery-counter/bakery-counter.module';
+import { BakerySaleModule } from './bakery-sale/bakery-sale.module';
+import { BakeryUserModule } from './bakery-user/bakery-user.module';
+import { BakeryShopModule } from './bakery-shop/bakery-shop.module';
 
 @Module({
     imports: [
@@ -98,6 +105,13 @@ import { ElectricShopModule } from './electric-shop/electric-shop.module';
         ElectricQuotationModule,
         ElectricUserModule,
         ElectricShopModule,
+        BakeryAccessModule,
+        BakeryCategoryModule,
+        BakeryProductModule,
+        BakeryCounterModule,
+        BakerySaleModule,
+        BakeryUserModule,
+        BakeryShopModule,
     ],
     providers: [
         {

@@ -4,6 +4,7 @@ export enum PermissionType {
   ADMIN = 'Admin',
   VENDOR = 'Vendor',
   ELECTRIC = 'Electric',
+  BAKERY = 'Bakery',
 }
 
 @Entity('permissions')
