@@ -86,6 +86,24 @@ Document workflows:
 - `stock-transfers`: Draft → `PUT :id/dispatch` (source store) → `PUT :id/receive` (destination store, partial quantities allowed).
 - `stock-adjustments`: Draft → `PUT :id/post`. A Count Correction uses the counted quantity. Damage and Expiry are booked as wastage.
 
+## Supplier khata
+
+What the business owes each supplier. No balance is stored: it is worked out on every request from the supplier's `opening_balance`, **posted** goods receipts (drafts do not count) and `supplier_transactions`.
+
+- Entry types: `Payment` (Cash, Bank Transfer, Cheque, Online, optional bank and reference) and `Debit Note` (return, rate difference, discount) lower the balance. `Credit Note` (freight or another extra charge) raises it. Numbers are `SP-`, `DN-` and `CN-YYMM-00001`.
+- An entry can be linked to one Stock In bill. Unlinked entries, and anything beyond a bill's due, settle the oldest bills first. A bill is due `payment_terms_days` after its received date, and is overdue after that.
+- A negative balance is an advance and is used against the next bills.
+- The khata is per business, not per branch.
+
+| Method | Path | Purpose | Permission |
+| --- | --- | --- | --- |
+| POST | `supplier-khata/v1/list`, `v1/kpis`, `export/:format` | Payables per supplier. `status`: Payable, Overdue, Advance, Settled. `sortBy`: Balance, Overdue, Name | `supplier_khata_view` |
+| GET | `supplier-khata/:supplierId` | Summary and bill-wise paid/due | `supplier_khata_view` |
+| GET | `supplier-khata/:supplierId/open-bills` | Bills for the payment form | view, create or edit |
+| POST | `supplier-khata/:supplierId/statement`, `statement/export/:format` | Statement with running balance. `startDate`/`endDate` give a brought-forward balance | `supplier_khata_view` |
+| POST | `supplier-transactions/v1/list`, `v1/kpis`, `export/:format`, GET `:id` | All entries | `supplier_khata_view` |
+| POST / PUT / DELETE | `supplier-transactions`, `supplier-transactions/:id` | Add, edit, delete (soft) an entry | `supplier_payments_create` / `_edit` / `_delete` |
+
 ## Stock engine
 
 `StockService.applyMovement` is the only code that changes stock. It:
@@ -126,4 +144,4 @@ Stock is deducted through `StockService.applyMovement` with `SALE` and `SALE_RET
 
 ## Not built yet
 
-Online orders and delivery, supplier payments, HR, and dashboards beyond the KPI endpoints.
+Online orders and delivery, HR, and dashboards beyond the KPI endpoints.

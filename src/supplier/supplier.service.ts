@@ -17,6 +17,7 @@ export class SupplierService extends VendorScopedService {
     async usageCount(id: number): Promise<number> {
         const [{ orders }] = await this.supplierRepository.query('SELECT COUNT(*) AS orders FROM purchase_orders WHERE supplier_id = ?', [id]);
         const [{ receipts }] = await this.supplierRepository.query('SELECT COUNT(*) AS receipts FROM goods_receipts WHERE supplier_id = ?', [id]);
-        return Number(orders) + Number(receipts);
+        const [{ entries }] = await this.supplierRepository.query('SELECT COUNT(*) AS entries FROM supplier_transactions WHERE supplier_id = ? AND deleted_at IS NULL', [id]);
+        return Number(orders) + Number(receipts) + Number(entries);
     }
 }
