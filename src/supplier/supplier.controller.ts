@@ -97,7 +97,7 @@ export class SupplierController {
     async delete(@Actor() actor: AuthActor, @Param('id') id: number) {
         const supplier = await this.supplierService.accessible(actor, id);
         if (await this.supplierService.usageCount(supplier.id)) {
-            throw new BadRequestException('This supplier has purchase documents and cannot be deleted');
+            throw new BadRequestException('This supplier has purchase documents or khata entries and cannot be deleted');
         }
         return this.supplierService.softDelete(supplier.id);
     }

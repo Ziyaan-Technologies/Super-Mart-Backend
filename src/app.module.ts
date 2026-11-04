@@ -27,6 +27,7 @@ import { ProductModule } from './product/product.module';
 import { StockModule } from './stock/stock.module';
 import { PurchaseOrderModule } from './purchase-order/purchase-order.module';
 import { GoodsReceiptModule } from './goods-receipt/goods-receipt.module';
+import { SupplierKhataModule } from './supplier-khata/supplier-khata.module';
 import { StockTransferModule } from './stock-transfer/stock-transfer.module';
 import { StockAdjustmentModule } from './stock-adjustment/stock-adjustment.module';
 import { PosModule } from './pos/pos.module';
@@ -90,6 +91,7 @@ import { BakeryShopModule } from './bakery-shop/bakery-shop.module';
         StockModule,
         PurchaseOrderModule,
         GoodsReceiptModule,
+        SupplierKhataModule,
         StockTransferModule,
         StockAdjustmentModule,
         PosModule,
