@@ -72,6 +72,14 @@ export class BakerySale extends BakeryDocumentTotals {
   @Column({ type: 'enum', enum: BakeryOrderType, default: BakeryOrderType.DINE_IN })
   order_type: BakeryOrderType;
 
+  /** Dine-in table the order was placed on (from a pending table order) */
+  @Column({ nullable: true })
+  table_name: string;
+
+  /** Daily serial number of the dine-in order (1, 2, 3...) */
+  @Column({ nullable: true })
+  order_serial: number;
+
   @Column({ type: 'enum', enum: BakeryPaymentMethod, default: BakeryPaymentMethod.CASH })
   payment_method: BakeryPaymentMethod;
 

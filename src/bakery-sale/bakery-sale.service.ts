@@ -13,6 +13,7 @@ import { BakerySale } from './models/bakery-sale.entity';
 import { BakerySaleItem } from './models/bakery-sale-item.entity';
 import { BakerySaleReturn } from './models/bakery-sale-return.entity';
 import { BakeryBillPayment } from './models/bakery-bill-payment.entity';
+import { BakeryTableOrder } from './models/bakery-table-order.entity';
 
 @Injectable()
 export class BakerySaleService {
@@ -155,7 +156,22 @@ export class BakerySaleService {
         await this.access.need(actor, 'pos_sell', 'You cannot make bills');
         const granted = await this.access.granted(actor);
         const record = await this.access.record(actor);
-        const id = await this.dataSource.transaction((manager) => createSale(manager, record, body, { granted }));
+        const tableOrderId = Number(body.table_order_id) || null;
+        const id = await this.dataSource.transaction(async (manager) => {
+            const tableOrder = tableOrderId
+                ? await manager.createQueryBuilder(BakeryTableOrder, 'tableOrder').setLock('pessimistic_write').where('tableOrder.id = :id', { id: tableOrderId }).getOne()
+                : null;
+            if (tableOrderId && !tableOrder) {
+                throw new BadRequestException('This table order was already billed or deleted');
+            }
+            const saleId = await createSale(manager, record, body, { granted });
+            if (tableOrder) {
+                // The pending dine-in order becomes this bill
+                await manager.update(BakerySale, saleId, { table_name: tableOrder.table_name, order_serial: tableOrder.serial_number });
+                await manager.delete(BakeryTableOrder, tableOrder.id);
+            }
+            return saleId;
+        });
         return this.saleView(await this.saleRepository.findOne({ where: { id }, relations: this.saleRelations }));
     }
 
