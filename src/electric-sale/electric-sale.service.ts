@@ -33,14 +33,16 @@ export class ElectricSaleService {
     private saleRelations = ['items', 'cashier', 'counter', 'clientstore', 'vendor', 'vendor.country'];
 
     async saleView(sale: ElectricSale) {
-        const [returns, payments] = await Promise.all([
+        const [returns, payments, debtor] = await Promise.all([
             this.returnRepository.find({ where: { sale: { id: sale.id } }, relations: ['items', 'processed_by_client', 'counter'], order: { id: 'ASC' } }),
             this.billPaymentRepository.find({ where: { sale: { id: sale.id } }, relations: ['received_by_client', 'counter'], order: { id: 'ASC' } }),
+            sale.debtor_id ? this.debtorRepository.findOne({ where: { id: sale.debtor_id }, select: ['id', 'reference_no'] }) : null,
         ]);
         const { cashier, counter, clientstore, vendor, session, ...rest } = sale as any;
         const items = [...(sale.items || [])].sort((a, b) => a.id - b.id);
         return {
             ...rest,
+            debtor_reference_no: debtor?.reference_no || null,
             items,
             cashier: brief(cashier),
             counter: counter ? { id: counter.id, name: counter.name } : null,
@@ -337,6 +339,15 @@ export class ElectricSaleService {
             .take(8)
             .getMany();
         const recent = await Promise.all(today.slice(0, 8).map((sale) => this.saleView(sale)));
+        const [stock] = await this.dataSource.query(
+            `SELECT COALESCE(SUM(GREATEST(variant.stock, 0) * variant.cost_price), 0) AS value,
+                    COALESCE(SUM(GREATEST(variant.stock, 0)), 0) AS units,
+                    COALESCE(SUM(variant.stock > 0 AND variant.cost_price = 0), 0) AS without_cost
+             FROM electric_product_variants variant
+             JOIN electric_products product ON product.id = variant.product_id
+             WHERE product.clientstore_id = ? AND product.deleted_at IS NULL`,
+            [shop.id],
+        );
         const owed = await this.saleRepository.createQueryBuilder('sale')
             .where('sale.clientstore_id = :shopId AND sale.khata_amount > 0', { shopId: shop.id })
             .orderBy('sale.due_date', 'ASC')
@@ -366,6 +377,11 @@ export class ElectricSaleService {
             yesterday: this.summary(yesterday),
             pending_costs: (await this.pendingItems(shop.id, { status: 'Pending' })).length,
             open_quotations: await this.quotationService.openCount(shop.id),
+            stock_value: {
+                total: roundAmount(parseFloat(stock?.value || 0)),
+                units: roundAmount(parseFloat(stock?.units || 0)),
+                without_cost: Number(stock?.without_cost || 0),
+            },
             counters,
             recent_bills: recent,
             low_stock: low.map((variant) => ({ product_name: variant.product.name, variant_name: variant.name, stock: variant.stock, reorder_level: variant.reorder_level })),

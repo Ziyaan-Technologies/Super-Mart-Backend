@@ -22,6 +22,9 @@ export class ElectricDebtor {
   @RelationId((debtor: ElectricDebtor) => debtor.clientstore)
   clientstore_id: number;
 
+  @Column({ type: 'int', nullable: true })
+  reference_no: number;
+
   @Column()
   name: string;
 

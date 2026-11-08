@@ -6,6 +6,10 @@ export class ElectricDebtorDto {
     @IsNumber()
     clientstore_id: number;
 
+    @IsOptional()
+    @IsNumber()
+    reference_no: number;
+
     @IsNotEmpty()
     @IsString()
     name: string;

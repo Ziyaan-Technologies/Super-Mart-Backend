@@ -65,6 +65,7 @@ export class ElectricDebtorService {
         return {
             id: debtor.id,
             clientstore_id: debtor.clientstore_id,
+            reference_no: debtor.reference_no,
             name: debtor.name,
             phone: debtor.phone,
             address: debtor.address,
@@ -93,16 +94,32 @@ export class ElectricDebtorService {
         return debtor;
     }
 
+    private async referenceNo(shopId: number, value: any, debtorId?: number) {
+        if (value === undefined || value === null || value === '') {
+            const [row] = await this.debtorRepository.query('SELECT COALESCE(MAX(reference_no), 0) AS last FROM electric_debtors WHERE clientstore_id = ?', [shopId]);
+            return Number(row.last) + 1;
+        }
+        const referenceNo = Number(value);
+        if (!Number.isInteger(referenceNo) || referenceNo < 1) {
+            throw new BadRequestException('Reference number must be a whole number above 0');
+        }
+        const taken = await this.debtorRepository.findOne({ where: { clientstore: { id: shopId }, reference_no: referenceNo } });
+        if (taken && taken.id !== debtorId) {
+            throw new BadRequestException(`Reference number ${referenceNo} is already given to ${taken.name}`);
+        }
+        return referenceNo;
+    }
+
     async list(actor: AuthActor, body: ElectricListDto) {
         const shop = await this.access.shop(actor, body.clientstore_id);
         const query = this.debtorRepository.createQueryBuilder('debtor').where('debtor.clientstore_id = :shopId', { shopId: shop.id });
         if (body.search) {
-            query.andWhere('(debtor.name LIKE :search OR debtor.phone LIKE :search)', { search: `%${body.search}%` });
+            query.andWhere('(debtor.name LIKE :search OR debtor.phone LIKE :search OR debtor.reference_no LIKE :search)', { search: `%${body.search}%` });
         }
         if (body.status) {
             query.andWhere('debtor.is_active = :active', { active: body.status === 'Active' });
         }
-        const rows = await query.orderBy('debtor.id', 'DESC').getMany();
+        const rows = await query.orderBy('debtor.reference_no', 'DESC').addOrderBy('debtor.id', 'DESC').getMany();
         const totals = await this.balances(actor.vendor_id, rows.map((row) => row.id));
         let data = rows.map((row) => this.view(row, totals.get(row.id)));
         if (body.balance === 'Owing') {
@@ -138,9 +155,14 @@ export class ElectricDebtorService {
             .andWhere('debtor.is_active = 1');
         const term = String(search || '').trim();
         if (term) {
-            query.andWhere('(debtor.name LIKE :search OR debtor.phone LIKE :search)', { search: `%${term}%` });
+            query.andWhere('(debtor.name LIKE :search OR debtor.phone LIKE :search OR debtor.reference_no LIKE :search)', { search: `%${term}%` });
         }
-        const rows = await query.orderBy('debtor.name', 'ASC').take(30).getMany();
+        if (/^\d+$/.test(term)) {
+            query.addSelect('CASE WHEN debtor.reference_no = :ref THEN 0 ELSE 1 END', 'ref_first').setParameter('ref', Number(term)).orderBy('ref_first', 'ASC').addOrderBy('debtor.name', 'ASC');
+        } else {
+            query.orderBy('debtor.name', 'ASC');
+        }
+        const rows = await query.take(30).getMany();
         const totals = await this.balances(actor.vendor_id, rows.map((row) => row.id));
         return rows.map((row) => this.view(row, totals.get(row.id)));
     }
@@ -209,6 +231,7 @@ export class ElectricDebtorService {
         const saved = await this.debtorRepository.save({
             vendor: { id: actor.vendor_id },
             clientstore: { id: shop.id },
+            reference_no: await this.referenceNo(shop.id, body.reference_no),
             name: body.name.trim(),
             phone: body.phone?.trim() || null,
             address: body.address?.trim() || null,
@@ -223,6 +246,7 @@ export class ElectricDebtorService {
     async update(actor: AuthActor, id: any, body: ElectricDebtorUpdateDto) {
         const debtor = await this.own(actor, id);
         await this.debtorRepository.update(debtor.id, {
+            reference_no: body.reference_no === undefined ? debtor.reference_no : await this.referenceNo(debtor.clientstore_id, body.reference_no, debtor.id),
             name: body.name?.trim() ?? debtor.name,
             phone: body.phone?.trim() ?? debtor.phone,
             address: body.address?.trim() ?? debtor.address,
