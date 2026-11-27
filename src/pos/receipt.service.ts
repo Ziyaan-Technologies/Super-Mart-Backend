@@ -10,6 +10,7 @@ const WIDTH = 204;
 const MARGIN = 4;
 const LOGO_WIDTH = 120;
 const LOGO_MAX_HEIGHT = 70;
+const QR_SIZE = 100;
 // Thin strokes print faint on thermal heads, so the receipt uses bold text throughout.
 const FONT = 'Helvetica-Bold';
 const SIZE = 9;
@@ -35,13 +36,14 @@ export class ReceiptService {
         return existsSync(path) ? path : null;
     }
 
-    private drawLogo(doc: any, path: string | null): boolean {
+    private drawCenteredImage(doc: any, path: string | null, maxWidth: number, maxHeight: number, beforeDraw?: () => void): boolean {
         if (!path) {
             return false;
         }
         try {
             const image = doc.openImage(path);
-            const scale = Math.min(LOGO_WIDTH / image.width, LOGO_MAX_HEIGHT / image.height);
+            beforeDraw?.();
+            const scale = Math.min(maxWidth / image.width, maxHeight / image.height);
             const width = image.width * scale;
             const height = image.height * scale;
             doc.image(image, (WIDTH - width) / 2, doc.y, { width, height });
@@ -73,7 +75,7 @@ export class ReceiptService {
         // the branch's own logo comes first; the business one is the fallback
         const logo = this.logoPath(sale.clientstore?.image_url) || this.logoPath(sale.vendor?.logo_url);
         // The logo already carries the business name, so the name is only printed without one.
-        if (!this.drawLogo(doc, logo)) {
+        if (!this.drawCenteredImage(doc, logo, LOGO_WIDTH, LOGO_MAX_HEIGHT)) {
             doc.font(FONT).fontSize(14).text(sale.vendor?.business_name || '', MARGIN, doc.y, { width: inner, align: 'center' });
         }
         doc.font(FONT).fontSize(SIZE);
@@ -135,6 +137,12 @@ export class ReceiptService {
             doc.moveDown(0.3);
             doc.fontSize(8).text(`Reprint #${sale.print_count}`, { width: inner, align: 'center' });
         }
+        const paymentQr = this.logoPath(sale.clientstore?.payment_qr_url) || this.logoPath(sale.vendor?.payment_qr_url);
+        this.drawCenteredImage(doc, paymentQr, QR_SIZE, QR_SIZE, () => {
+            line();
+            doc.font(FONT).fontSize(10).text('SCAN TO PAY', MARGIN, doc.y, { width: inner, align: 'center' });
+            doc.moveDown(0.3);
+        });
         line();
         doc.font(FONT).fontSize(7.5);
         doc.text('Software Developed by Ziyaan Technologies.', MARGIN, doc.y, { width: inner, align: 'center' });

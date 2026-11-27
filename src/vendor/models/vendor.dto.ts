@@ -49,6 +49,10 @@ export class VendorCreateDto {
     logo_url: string;
 
     @IsOptional()
+    @IsString()
+    payment_qr_url: string | null;
+
+    @IsOptional()
     @IsEnum(BusinessType)
     business_type: BusinessType;
 

@@ -76,6 +76,9 @@ export class Clientstore {
   @Column({ nullable: true })
   image_url: string;
 
+  @Column({ nullable: true })
+  payment_qr_url: string | null;
+
   @ManyToOne(() => Country)
   @JoinColumn({ name: 'country_id' })
   country: Country;

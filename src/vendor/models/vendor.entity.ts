@@ -47,6 +47,9 @@ export class Vendor {
     @Column({ nullable: true })
     logo_url: string;
 
+    @Column({ nullable: true })
+    payment_qr_url: string | null;
+
     @Column({
         type: 'enum',
         enum: BusinessType,

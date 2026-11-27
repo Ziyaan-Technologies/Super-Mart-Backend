@@ -48,6 +48,10 @@ export class ClientstoreCreateDto {
     @IsString()
     image_url: string;
 
+    @IsOptional()
+    @IsString()
+    payment_qr_url: string | null;
+
     @IsInt()
     country_id: number;
 
